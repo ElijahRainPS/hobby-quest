@@ -12,7 +12,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Hobby Quest</title>
-<meta name="claude:search" content="A gamified personal hobby tracker and diary for gaming backlog, reading, running and gym training. Each log earns XP that levels up four RPG-style skills, with streaks, weekly quests, an activity heatmap and unlockable achievement badges. Includes a game and book library with progress bars and a filterable training diary. Like a habit tracker crossed with a video game character sheet.">
+<meta name="claude:search" content="A gamified personal hobby tracker and diary for gaming backlog, reading, running and gym training. Each log earns XP that levels up four RPG-style skills, with a pixel-art character to dress up, streaks, weekly quests, an activity heatmap and unlockable achievement badges. Includes a game and book library with progress bars and a filterable training diary. Like a habit tracker crossed with a video game character sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -62,8 +62,12 @@ input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius
 .sk-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:#b9bbc4}.sk-s b{display:block;font-size:17px;color:#fff;font-weight:600;white-space:nowrap}
 .preview{background:var(--gold);color:#16171c;padding:calc(10px + env(safe-area-inset-top)) max(5vw,16px) 10px;display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:500}
 .preview button{background:#16171c;color:#fff;border:0}
+.ava{position:relative;flex:none;width:132px;height:143px;padding:0;border:4px solid #ffffff26;border-radius:18px;overflow:visible;background:#262830;cursor:pointer}
+.ava canvas,.bigava canvas,.ct canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-radius:13px}
+.ava-lv{position:absolute;right:-12px;bottom:-12px;background:var(--gold);color:#16171c;border-radius:12px;padding:4px 9px;box-shadow:0 4px 0 #b98a00;display:flex;align-items:baseline;gap:3px}
+.ava-lv small{font-size:10px;font-weight:700}.ava-lv b{font-family:Silkscreen,monospace;font-weight:400;font-size:24px;line-height:1}
 @media(max-width:900px){.hud .wrap{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.badge{width:88px;height:88px}.badge b{font-size:36px}.skills{grid-template-columns:minmax(0,1fr)}.chip b{font-size:21px}}
+@media(max-width:600px){.ava{width:104px;height:113px}.badge{width:88px;height:88px}.badge b{font-size:36px}.skills{grid-template-columns:minmax(0,1fr)}.chip b{font-size:21px}}
 </style>
 <style>
 .auth{position:fixed;inset:0;z-index:20;background:var(--hud);color:#f1f1f4;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -91,7 +95,7 @@ input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius
   <div class="wrap">
     <section class="me">
       <div class="me-top">
-        <div class="badge"><small>LEVEL</small><b id="oLvl">1</b></div>
+        <button type="button" class="ava" id="ava" aria-label="Open your wardrobe"><canvas id="avaC" width="48" height="52"></canvas><span class="ava-lv"><small>LV</small><b id="oLvl">1</b></span></button>
         <div style="flex:1">
           <input class="name" id="name" aria-label="Player name" value="Player One" maxlength="40">
           <div class="rank" id="rank">Novice</div>
@@ -149,6 +153,37 @@ label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);min-hei
         <label>Play (hours)<input type="number" min="0" step="0.5" data-g="game"></label>
       </div>
       <div id="quests"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.wd{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+.bigava{width:min(100%,300px);aspect-ratio:48/52;margin:16px auto;border:6px solid var(--line);border-radius:22px;overflow:hidden}
+.lrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;font-size:14px;color:var(--mute);font-weight:500}
+.lrow div{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}.sw[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
+.pill{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px}.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#slotTabs{margin:14px 0}#slotTabs .tab{min-height:38px;padding:0 12px;font-size:14px}
+.cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.ct{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border-radius:14px;text-align:left;font-weight:500;height:auto;border:2px solid var(--line)}
+.ct canvas{aspect-ratio:48/52;height:auto;border-radius:9px;border:3px solid var(--fc,transparent)}
+.ct b{font-size:14px;line-height:1.2;overflow-wrap:anywhere}.ct span{font-size:12px;color:var(--mute);line-height:1.25}
+.ct.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--card))}.ct.lock canvas{filter:grayscale(1) brightness(.55)}.ct.lock b{color:var(--mute)}
+@media(max-width:900px){.wd{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="wardrobe">
+  <div class="wrap wd">
+    <div class="card">
+      <h2>Your character</h2>
+      <p class="mute" style="margin:6px 0 0;font-size:14px">Level up your skills and earn achievements to unlock gear.</p>
+      <div class="bigava" id="bigAva"><canvas id="bigC" width="48" height="52"></canvas></div>
+      <div id="looks"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2>Wardrobe</h2><span class="mute" id="cosCount"></span></div>
+      <div class="tabs" id="slotTabs"></div>
+      <div class="cos" id="cosGrid"></div>
     </div>
   </div>
 </section>
@@ -275,16 +310,31 @@ function derive(v){
     cleared:items.filter(i=>i.h==='game'&&i.status==='done').length,playing:items.filter(i=>i.h==='game'&&i.status==='playing').length,backlog:items.filter(i=>i.h==='game'&&i.status==='backlog').length,hrs:by('game').reduce((a,l)=>a+(+l.hrs||0),0),
     sessions:by('gym').length,vol:by('gym').reduce((a,l)=>a+vol(l),0),
     allround:Object.values(wk).some(s=>s.size===4)?1:0,
+    runCount:runs.length,sub50:runs.some(r=>r.km>=10&&r.sec&&r.sec<=3000)?1:0,
+    bigSession:Math.max(0,...by('game').map(l=>+l.hrs||0)),bigRead:Math.max(0,...by('book').map(l=>+l.pages||0)),
+    tome:items.some(i=>i.h==='book'&&i.status==='done'&&i.total>=800)?1:0,
+    zero:items.some(i=>i.h==='game')&&!items.some(i=>i.h==='game'&&(i.status==='backlog'||i.status==='playing'))&&items.filter(i=>i.h==='game'&&i.status==='done').length>=3?1:0,
+    maxKg:Math.max(0,...by('gym').flatMap(l=>(l.ex||[]).map(e=>+e.kg||0))),
+    notes:logs.filter(l=>(l.note||'').trim()).length,
+    totXp:Object.values(xp).reduce((a,b)=>a+b,0),
+    perfect:Object.entries(logs.reduce((m,l)=>{const w=m[wkStart(l.date)]??={run:0,pages:0,gym:0,game:0};if(l.h==='run')w.run+=+l.km||0;if(l.h==='book')w.pages+=+l.pages||0;if(l.h==='gym')w.gym++;if(l.h==='game')w.game+=+l.hrs||0;return m},{})).filter(([,w])=>{const g=(v.settings.goals||DEF.goals);return w.run>=g.run&&w.pages>=g.pages&&w.gym>=g.gym&&w.game>=g.game}).length,
     week:{xp:tw.reduce((a,l)=>a+l.xp,0),run:tw.filter(l=>l.h==='run').reduce((a,l)=>a+(+l.km||0),0),pages:tw.filter(l=>l.h==='book').reduce((a,l)=>a+(+l.pages||0),0),gym:tw.filter(l=>l.h==='gym').length,game:tw.filter(l=>l.h==='game').reduce((a,l)=>a+(+l.hrs||0),0),days:new Set(tw.map(l=>l.date)).size},ws};
 }
 
 const ACH=[
  ['first','trophy','First steps','Log anything',D=>D.logs.length,1],
- ['r1','run','Off the line','Log your first run',D=>D.runs,1],['r5','run','5K','A 5 km run',D=>D.longKm,5,'km'],['r10','run','10K','A 10 km run',D=>D.longKm,10,'km'],['r21','run','Half marathon','A 21.1 km run',D=>D.longKm,21.1,'km'],['r100','run','100 km club','100 km total',D=>D.km,100,'km'],['rf','run','Speed demon','5 km+ under 5:00/km',D=>D.fast5,1],
+ ['r1','run','Off the line','Log your first run',D=>D.runs,1],['r5','run','5K','A 5 km run',D=>D.longKm,5,'km'],['r10','run','10K','A 10 km run',D=>D.longKm,10,'km'],['r21','run','Half marathon','A 21.1 km run',D=>D.longKm,21.1,'km'],['r100','run','100 km club','100 km total',D=>D.km,100,'km'],['rf','run','I Am Speed','5 km+ under 5:00/km',D=>D.fast5,1],
  ['b1','book','Bookmarked','Log a reading session',D=>D.logs.filter(l=>l.h==='book').length,1],['b2','book','The end','Finish a book',D=>D.books,1],['b5','book','Bookworm','Finish 5 books',D=>D.books,5],['b1k','book','1,000 pages','Read 1,000 pages',D=>D.pages,1000,'pages'],['b5k','book','5,000 pages','Read 5,000 pages',D=>D.pages,5000,'pages'],
  ['g1','game','Player ready','Log a gaming session',D=>D.logs.filter(l=>l.h==='game').length,1],['g2','game','Credits rolled','Clear a game',D=>D.cleared,1],['g5','game','Backlog slayer','Clear 5 games',D=>D.cleared,5],['g100','game','Century','100 hours played',D=>D.hrs,100,'h'],
  ['w1','gym','Under the bar','First gym session',D=>D.sessions,1],['w10','gym','Regular','10 gym sessions',D=>D.sessions,10],['w50','gym','Iron 50','50 gym sessions',D=>D.sessions,50],['wpr','gym','New PR','Beat a personal best',D=>D.prs,1],['wt','gym','Ten tonnes','10,000 kg lifted',D=>D.vol,10000,'kg'],
  ['s3','flame','On a roll','3-day streak',D=>D.longest,3,'days'],['s7','flame','Week warrior','7-day streak',D=>D.longest,7,'days'],['s30','flame','Unstoppable','30-day streak',D=>D.longest,30,'days'],['all','trophy','All-rounder','All four hobbies in one week',D=>D.allround,1]];
+ACH.push(
+ ['r42','run','Marathoner','A 42.2 km run',D=>D.longKm,42.2,'km'],['r10f','run','Sub-50 10K','10 km in under 50 minutes',D=>D.sub50,1],['r50n','run','Fifty runs','Log 50 runs',D=>D.runCount,50,'runs'],['r250','run','250 km club','250 km total',D=>D.km,250,'km'],['r500','run','500 km club','500 km total',D=>D.km,500,'km'],
+ ['b10','book','Bibliophile','Finish 10 books',D=>D.books,10],['b25','book','Library card','Finish 25 books',D=>D.books,25],['bpt','book','Page turner','100 pages in one sitting',D=>D.bigRead,100,'pages'],['btome','book','Doorstopper','Finish an 800+ page book',D=>D.tome,1],['b10k','book','10,000 pages','Read 10,000 pages',D=>D.pages,10000,'pages'],
+ ['g10','game','Completionist','Clear 10 games',D=>D.cleared,10],['gmara','game','Just one more turn','A 4-hour session',D=>D.bigSession,4,'h'],['g250','game','No-lifer','250 hours played',D=>D.hrs,250,'h'],['gzero','game','Backlog zero','Clear 3+ games and empty your backlog',D=>D.zero,1],
+ ['w100','gym','Gym rat','100 gym sessions',D=>D.sessions,100],['wpl','gym','Plate club','Lift 100 kg',D=>D.maxKg,100,'kg'],['w140','gym','Two plates','Lift 140 kg',D=>D.maxKg,140,'kg'],['w10pr','gym','Record breaker','10 PRs',D=>D.prs,10,'PRs'],['w50t','gym','Fifty tonnes','50,000 kg lifted',D=>D.vol,50000,'kg'],
+ ['s14','flame','Fortnight','14-day streak',D=>D.longest,14,'days'],['s60','flame','Habit formed','60-day streak',D=>D.longest,60,'days'],['s100','flame','Centurion','100-day streak',D=>D.longest,100,'days'],
+ ['pw','trophy','Perfect week','Hit all four weekly goals',D=>D.perfect,1],['dia','trophy','Dear diary','Write 25 diary notes',D=>D.notes,25,'notes'],['xp10k','trophy','Five figures','Earn 10,000 XP',D=>D.totXp,10000,'XP']);
 const unlocked=D=>new Set(ACH.filter(a=>a[4](D)>=a[5]).map(a=>a[0]));
 
 /* ---------- render ---------- */
@@ -299,7 +349,7 @@ function render(){
   $('#streak').textContent=D.streak;$('#best').textContent=D.longest;$('#wkXp').textContent=fmt(D.week.xp);
   const stat={game:[[D.cleared,'cleared'],[D.playing,'playing'],[D.backlog,'backlog']],book:[[D.books,'finished'],[fmt(D.pages),'pages'],[D.reading,'reading']],run:[[D.km.toFixed(1),'km total'],[D.longKm.toFixed(1),'longest km'],[D.pace?durF(D.pace):'–','best /km']],gym:[[D.sessions,'sessions'],[(D.vol/1000).toFixed(1)+'t','lifted'],[D.prs,'PRs']]};
   $('#skills').innerHTML=Object.keys(H).map(h=>{const l=lvl(D.xp[h]);return`<article class="sk" style="--c:${H[h].c}"><div class="sk-h"><span class="ic">${ico(h)}</span><h3>${H[h].n}</h3><span class="sk-l"><small>LV</small>${l.L}</span></div><div><div class="xpline"><span>${fmt(D.xp[h])} XP</span><span>${fmt(l.need-l.cur)} to go</span></div><div class="bar"><i style="width:${l.cur/l.need*100}%"></i></div></div><div class="sk-s">${stat[h].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join('')}</div></article>`}).join('');
-  renderQuests(v);renderLib();renderFeed();renderHeat();renderAch();renderSelects();
+  renderChar(v);renderQuests(v);renderLib();renderFeed();renderHeat();renderAch();renderSelects();
 }
 function renderQuests(v){
   const g=v.settings.goals||DEF.goals,w=D.week,e=pd(D.ws);e.setDate(e.getDate()+6);
@@ -367,16 +417,120 @@ function buildForm(){
 }
 function toggleNew(){const s=$('#form select[name=it]');if(!s)return;document.querySelectorAll('#form .nw').forEach(n=>{n.hidden=s.value!=='_new';const i=n.querySelector('input');if(i)i.required=i.name==='title'&&s.value==='_new'})}
 
+/* ---------- character & cosmetics ---------- */
+const PAL={skin:['#f6d3b3','#e8b48a','#c98e5d','#8d5a3b','#5a3a26'],hair:['#2b2118','#6b4423','#d9a441','#b8432f','#e9e2d0','#4a6cf0','#e05aa8'],shirt:['#3d7bff','#e3264b','#0aa39a','#f2622e','#7a4fd8','#2b2d34','#f1f1f1'],pants:['#2f3f63','#2b2d34','#6b5a45','#4a4f58','#7a8a5a']};
+const STY=[['short','Short'],['long','Long'],['spiky','Spiky'],['bun','Bun'],['buzz','Buzz'],['bald','None']];
+const LOOK0={skin:1,hs:0,hc:0,sh:0,pa:0,eq:{}};
+const lookOf=v=>{const l=(v.settings&&v.settings.look)||{};return{...LOOK0,...l,eq:{...(l.eq||{})}}};
+const SLOTS=[['all','All'],['hat','Head'],['face','Face'],['top','Top'],['hand','Hand'],['feet','Feet'],['pet','Pet'],['effect','Aura'],['back','Back'],['neck','Neck'],['belt','Belt'],['bg','Scene'],['frame','Frame']];
+const COS=[
+ ['sweatband','hat','Sweatband',{k:'run',L:2}],['runshoes','feet','Running shoes',{k:'run',L:3}],['singlet','top','Race singlet',{k:'run',L:5}],['goggles','face','Speed goggles',{k:'run',L:8}],['fox','pet','Fox',{k:'run',L:10}],['wingshoes','feet','Winged shoes',{k:'run',L:12}],['goldshoes','feet','Golden sneakers',{k:'run',L:18}],
+ ['glasses','face','Reading glasses',{k:'book',L:2}],['book','hand','Favourite book',{k:'book',L:3}],['cardigan','top','Cosy cardigan',{k:'book',L:5}],['wizard','hat','Wizard hat',{k:'book',L:8}],['owl','pet','Owl',{k:'book',L:10}],['cape','back','Scholar cape',{k:'book',L:12}],
+ ['headset','hat','Headset',{k:'game',L:2}],['controller','hand','Controller',{k:'game',L:3}],['hoodie','top','Gamer hoodie',{k:'game',L:5}],['shades','face','Pixel shades',{k:'game',L:8}],['slime','pet','Slime',{k:'game',L:10}],['rgb','effect','RGB glow',{k:'game',L:12}],
+ ['tank','top','Tank top',{k:'gym',L:2}],['dumbbell','hand','Dumbbell',{k:'gym',L:3}],['pup','pet','Gym pup',{k:'gym',L:5}],['belt','belt','Lifting belt',{k:'gym',L:8}],['viking','hat','Viking helm',{k:'gym',L:10}],
+ ['sunset','bg','Sunset',{k:'all',L:2}],['night','bg','Starry night',{k:'all',L:4}],['bronze','frame','Bronze frame',{k:'all',L:5}],['forest','bg','Forest',{k:'all',L:6}],['dungeon','bg','Dungeon',{k:'all',L:9}],['silver','frame','Silver frame',{k:'all',L:10}],['space','bg','Deep space',{k:'all',L:13}],['sparkle','effect','Gold sparkle',{k:'all',L:15}],['gold','frame','Gold frame',{k:'all',L:20}],['goldcrown','hat','Gold crown',{k:'all',L:25}],['diamond','frame','Diamond frame',{k:'all',L:30}],
+ ['lightning','effect','Lightning trail',{a:'rf'}],['laurel','hat','Laurel wreath',{a:'r42'}],['bookworm','pet','Bookworm',{a:'b5'}],['sword','hand','Backlog slayer sword',{a:'g5'}],['trophy','hand','Trophy',{a:'g2'}],['medal','neck','PR medal',{a:'wpr'}],['ironcrown','hat','Iron crown',{a:'wt'}],['flameaura','effect','Flame aura',{a:'s7'}],['wings','back','Fire wings',{a:'s30'}],['rainbow','effect','Rainbow aura',{a:'pw'}]];
+const COSM=Object.fromEntries(COS.map(c=>[c[0],c]));
+const FRAMES={bronze:'#c07a3c',silver:'#c9d1d9',gold:'#f5b800',diamond:'#7fe3ff'};
+const oL=D=>lvl(D.totXp,2.5).L;
+function cosOk(c,D){const q=c[3];if(q.a){const a=ACH.find(x=>x[0]===q.a);return a[4](D)>=a[5]}return q.k==='all'?oL(D)>=q.L:lvl(D.xp[q.k]).L>=q.L}
+const reqTxt=q=>q.a?'Achievement: '+ACH.find(a=>a[0]===q.a)[2]:q.k==='all'?'Reach level '+q.L:H[q.k].n+' level '+q.L;
+const SIL=[[10,3,12,14],[9,16,14,12],[11,27,10,10]];
+const BG={
+ plain:P=>{P(0,0,48,52,'#262830');P(0,45,48,7,'#1d1f25')},
+ sunset:P=>{['#5b3a8c','#8e4a92','#c9558a','#f2622e','#ffb347'].forEach((c,i)=>P(0,i*9,48,9,c));P(37,30,8,5,'#ffe08a');P(38,29,6,1,'#ffe08a');P(0,45,48,7,'#3b2a4a')},
+ night:P=>{P(0,0,48,52,'#0f1530');[[4,5],[12,12],[22,3],[42,16],[6,28],[40,32],[28,10]].forEach(([a,b])=>P(a,b,1,1,'#fff'));P(34,5,6,6,'#f3f0d8');P(36,4,5,5,'#0f1530');P(0,45,48,7,'#18203a')},
+ forest:P=>{P(0,0,48,52,'#bfe6ff');[[0,22],[9,18],[30,20],[40,16]].forEach(([a,b])=>{P(a+3,b,2,3,'#3f7d2a');P(a+1,b+3,6,4,'#3f7d2a');P(a,b+7,8,6,'#4f9a35');P(a+3,b+13,2,14,'#6b4423')});P(0,45,48,7,'#3f7d2a')},
+ dungeon:P=>{P(0,0,48,52,'#3a3a44');for(let y=0;y<45;y+=5){P(0,y,48,1,'#2b2b33');for(let x=(y/5%2)*6;x<48;x+=12)P(x,y,1,5,'#2b2b33')}P(5,16,2,7,'#6b4423');P(4,12,4,4,'#ff9d3c');P(5,13,2,2,'#ffe08a');P(0,45,48,7,'#26262d')},
+ space:P=>{P(0,0,48,52,'#06061a');[[3,4],[15,9],[25,2],[44,20],[8,24],[38,40],[20,30],[2,40]].forEach(([a,b])=>P(a,b,1,1,'#fff'));P(33,6,10,10,'#e3264b');P(35,7,4,3,'#ff7a90');P(29,11,18,2,'#f5b800');P(0,45,48,7,'#14142a')}};
+const DR={
+ sweatband:({r})=>{r(10,6,12,2,'#e3264b');r(10,7,12,1,'#fff')},
+ headset:({r})=>{r(10,2,12,2,'#2b2d34');r(8,8,3,5,'#2b2d34');r(21,8,3,5,'#2b2d34');r(8,9,1,3,'#2fd0c3');r(23,9,1,3,'#2fd0c3');r(10,13,1,2,'#2b2d34');r(11,14,3,1,'#2b2d34')},
+ wizard:({r})=>{r(7,4,18,2,'#3b2f8f');r(10,1,12,3,'#4a3cb0');r(12,-2,8,3,'#4a3cb0');r(14,-5,4,3,'#4a3cb0');r(15,-7,2,2,'#4a3cb0');r(16,0,2,2,'#f5b800');r(13,-3,1,1,'#f5b800')},
+ viking:({r})=>{r(9,2,14,5,'#8a9099');r(9,6,14,1,'#5e646d');r(6,0,3,3,'#efe6cf');r(5,-2,2,2,'#efe6cf');r(23,0,3,3,'#efe6cf');r(25,-2,2,2,'#efe6cf');r(15,7,2,3,'#8a9099')},
+ laurel:({r})=>{[[9,5],[10,3],[12,2],[18,2],[20,3],[21,5]].forEach(([a,b])=>r(a,b,2,2,'#5aa83a'));r(15,2,2,1,'#f5b800')},
+ goldcrown:({r})=>{r(11,1,10,3,'#f5b800');r(11,-1,2,2,'#f5b800');r(15,-2,2,3,'#f5b800');r(19,-1,2,2,'#f5b800');r(15,2,2,1,'#e3264b');r(12,2,1,1,'#7fe3ff');r(19,2,1,1,'#7fe3ff')},
+ ironcrown:({r})=>{r(11,1,10,3,'#8a9099');r(11,-1,2,2,'#8a9099');r(15,-2,2,3,'#8a9099');r(19,-1,2,2,'#8a9099');r(11,3,10,1,'#5e646d')},
+ glasses:({r})=>{const c='#3a2a1a';[12,17].forEach(a=>{r(a,9,4,1,c);r(a,12,4,1,c);r(a,9,1,4,c);r(a+3,9,1,4,c)});r(16,10,1,1,c)},
+ shades:({r})=>{r(11,9,10,3,'#111');r(16,11,1,1,'#0000');r(12,9,2,1,'#ffffff66');r(17,9,2,1,'#ffffff66')},
+ goggles:({r})=>{r(9,9,14,1,'#e3264b');r(12,9,4,3,'#ff9d3c');r(17,9,4,3,'#ff9d3c');r(12,9,1,1,'#fff');r(17,9,1,1,'#fff')},
+ singlet:({r,sk})=>{r(9,18,2,6,sk);r(21,18,2,6,sk);r(11,18,10,10,'#0aa39a');r(11,18,2,1,sk);r(19,18,2,1,sk);r(13,20,6,5,'#fff');r(16,21,1,3,'#111');r(15,21,1,1,'#111')},
+ cardigan:({r})=>{r(11,18,10,10,'#8a5a3c');r(9,18,2,6,'#8a5a3c');r(21,18,2,6,'#8a5a3c');r(15,18,2,10,'#efe6cf');r(14,20,1,1,'#f5b800');r(14,23,1,1,'#f5b800');r(14,26,1,1,'#f5b800')},
+ hoodie:({r})=>{const c='#5c5cf2',d='#4646c8';r(11,18,10,10,c);r(9,18,2,6,c);r(21,18,2,6,c);r(11,16,10,2,d);r(13,24,6,3,d);r(14,18,1,3,'#fff');r(17,18,1,3,'#fff')},
+ tank:({r,sk})=>{r(8,18,3,6,sk);r(21,18,3,6,sk);r(11,18,10,10,'#2b2d34');r(14,21,4,2,'#e3264b')},
+ belt:({r})=>{r(11,26,10,2,'#5a3a20');r(14,25,4,4,'#f5b800');r(15,26,2,2,'#e3264b')},
+ runshoes:({r})=>{r(11,35,4,2,'#e3264b');r(17,35,4,2,'#e3264b');r(11,36,4,1,'#fff');r(17,36,4,1,'#fff')},
+ wingshoes:({r})=>{r(11,35,4,2,'#dfe6ee');r(17,35,4,2,'#dfe6ee');r(11,36,4,1,'#f5b800');r(17,36,4,1,'#f5b800');r(9,33,2,2,'#fff');r(8,32,2,1,'#fff');r(21,33,2,2,'#fff');r(22,32,2,1,'#fff')},
+ goldshoes:({r})=>{r(11,35,4,2,'#f5b800');r(17,35,4,2,'#f5b800');r(12,35,1,1,'#fff2b0');r(18,35,1,1,'#fff2b0');r(11,36,4,1,'#c48c00');r(17,36,4,1,'#c48c00')},
+ book:({r})=>{r(22,20,5,6,'#e2541f');r(23,21,3,4,'#fff3e0');r(22,20,1,6,'#9c3510')},
+ controller:({r})=>{r(19,23,7,3,'#3a3a44');r(20,24,1,1,'#2fd0c3');r(24,24,1,1,'#ff5c7c');r(19,26,2,1,'#3a3a44');r(24,26,2,1,'#3a3a44')},
+ dumbbell:({r})=>{r(20,24,6,1,'#8a9099');r(19,22,2,5,'#2b2d34');r(25,22,2,5,'#2b2d34')},
+ sword:({r})=>{r(23,9,1,15,'#dfe6ee');r(24,9,1,15,'#aab4bf');r(23,8,2,1,'#dfe6ee');r(21,23,5,1,'#f5b800');r(23,24,2,3,'#6b4423')},
+ trophy:({r})=>{r(22,19,5,4,'#f5b800');r(21,19,1,2,'#f5b800');r(27,19,1,2,'#f5b800');r(24,23,1,2,'#c48c00');r(23,25,3,1,'#c48c00');r(23,20,1,2,'#fff2b0')},
+ medal:({r})=>{r(14,18,1,3,'#e3264b');r(17,18,1,3,'#3d7bff');r(14,21,4,3,'#f5b800');r(15,22,2,1,'#fff2b0')},
+ cape:({r})=>{r(9,17,14,18,'#2f3f8f');r(9,17,14,1,'#f5b800');r(10,34,12,1,'#24306e')},
+ wings:({r})=>{r(1,14,8,3,'#ffb347');r(2,17,7,3,'#ff6a2b');r(4,20,5,3,'#e3264b');r(23,14,8,3,'#ffb347');r(23,17,7,3,'#ff6a2b');r(23,20,5,3,'#e3264b');r(0,12,3,2,'#ffe08a');r(29,12,3,2,'#ffe08a')},
+ owl:({r})=>{r(26,31,6,7,'#8a5a3c');r(26,30,1,1,'#8a5a3c');r(31,30,1,1,'#8a5a3c');r(27,32,2,2,'#fff');r(30,32,2,2,'#fff');r(28,33,1,1,'#111');r(30,33,1,1,'#111');r(29,35,1,1,'#f5b800');r(27,36,4,2,'#b07a52')},
+ slime:({r})=>{r(25,34,8,4,'#5ad16a');r(26,33,6,1,'#5ad16a');r(27,32,4,1,'#5ad16a');r(27,34,1,2,'#111');r(30,34,1,2,'#111');r(27,33,2,1,'#b8f5c0')},
+ pup:({r})=>{r(25,34,6,3,'#c98e5d');r(29,31,4,4,'#c98e5d');r(29,30,1,2,'#6b4423');r(31,32,1,1,'#111');r(33,33,1,1,'#111');r(26,37,1,1,'#c98e5d');r(29,37,1,1,'#c98e5d');r(24,33,1,2,'#c98e5d');r(25,34,6,1,'#e3264b')},
+ fox:({r})=>{r(25,34,6,3,'#f2622e');r(29,31,4,4,'#f2622e');r(29,30,1,1,'#f2622e');r(32,30,1,1,'#f2622e');r(31,32,1,1,'#111');r(32,34,2,1,'#fff');r(26,37,1,1,'#2b2118');r(29,37,1,1,'#2b2118');r(22,32,3,2,'#f2622e');r(21,31,2,1,'#fff')},
+ bookworm:({r})=>{[[23,35],[25,34],[27,35],[29,34]].forEach(([a,b])=>r(a,b,2,2,'#7ac943'));r(31,32,3,3,'#7ac943');r(31,33,3,1,'#111');r(32,33,1,1,'#7ac943')}};
+const AURA={rgb:['#ff5c7c','#2fd0c3','#8b8bff'],flameaura:['#ff6a2b','#ffb347'],rainbow:['#e3264b','#f5b800','#0aa39a','#3d7bff'],sparkle:null,lightning:null};
+function drawChar(cv,look,D,force){
+  const x=cv.getContext('2d');x.clearRect(0,0,48,52);
+  const want={...look.eq,...(force||{})},eq={};for(const[s,id]of Object.entries(want)){const c=COSM[id];if(c&&c[1]===s&&((force&&force[s]===id)||cosOk(c,D)))eq[s]=id}
+  const P=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},r=(a,b,w,h,c)=>P(a+8,b+7,w,h,c);
+  const sk=PAL.skin[look.skin]||PAL.skin[1],g={r,P,x,sk,look};
+  (BG[eq.bg]||BG.plain)(P);
+  const ef=eq.effect;
+  if(ef&&AURA[ef]){AURA[ef].forEach((c,i,a)=>{const o=a.length-i;x.globalAlpha=.4;SIL.forEach(([p,q,w,h])=>r(p-o,q-o,w+2*o,h+2*o,c))});x.globalAlpha=1}
+  if(ef==='lightning'){[[3,6,2,6],[1,11,4,2],[3,12,2,6],[1,17,4,2],[3,18,2,6],[1,23,4,2],[3,24,2,5]].forEach(([a,b,w,h])=>P(a+2,b+8,w,h,'#ffe14a'))}
+  if(ef==='sparkle'){[[4,10],[40,8],[6,34],[41,30],[24,2]].forEach(([a,b])=>{P(a,b-2,1,5,'#f5b800');P(a-2,b,5,1,'#f5b800');P(a,b,1,1,'#fff')})}
+  if(eq.back)DR[eq.back](g);
+  x.globalAlpha=.25;r(8,37,16,2,'#000');x.globalAlpha=1;
+  const sh=PAL.shirt[look.sh]||PAL.shirt[0],pa=PAL.pants[look.pa]||PAL.pants[0],dk='#1d1b22';
+  r(12,28,3,7,pa);r(17,28,3,7,pa);r(11,35,4,2,'#3a3a44');r(17,35,4,2,'#3a3a44');
+  r(11,18,10,10,sh);r(9,18,2,6,sh);r(21,18,2,6,sh);r(9,24,2,2,sk);r(21,24,2,2,sk);r(14,16,4,2,sk);
+  r(11,5,10,11,sk);r(10,6,12,9,sk);r(9,10,1,2,sk);r(22,10,1,2,sk);
+  r(13,10,2,2,dk);r(18,10,2,2,dk);r(13,10,1,1,'#fff');r(18,10,1,1,'#fff');r(15,13,2,1,'#b0604a');
+  for(const s of['feet','top','belt','neck'])if(eq[s])DR[eq[s]](g);
+  x.globalAlpha=.16;r(20,18,1,10,'#000');x.globalAlpha=1;
+  const hc=PAL.hair[look.hc]||PAL.hair[0];
+  ({short:()=>{r(10,3,12,3,hc);r(9,4,2,5,hc);r(21,4,2,5,hc);r(11,6,4,1,hc)},long:()=>{r(10,3,12,3,hc);r(8,4,3,14,hc);r(21,4,3,14,hc);r(11,6,5,1,hc)},spiky:()=>{r(10,3,12,3,hc);r(10,1,2,2,hc);r(13,0,2,3,hc);r(17,0,2,3,hc);r(20,1,2,2,hc);r(9,4,2,4,hc);r(21,4,2,4,hc);r(12,6,2,1,hc);r(18,6,2,1,hc)},bun:()=>{r(10,3,12,3,hc);r(9,4,2,4,hc);r(21,4,2,4,hc);r(13,0,6,3,hc)},buzz:()=>{r(10,4,12,2,hc);r(10,6,1,2,hc);r(21,6,1,2,hc)},bald:()=>{}})[(STY[look.hs]||STY[0])[0]]();
+  for(const s of['face','hat','hand','pet'])if(eq[s])DR[eq[s]](g);
+  return eq;
+}
+let wSlot='all';
+function frameOf(eq){return FRAMES[eq.frame]||''}
+function renderChar(v){
+  const look=lookOf(v),eq=drawChar($('#avaC'),look,D);const f=frameOf(eq);$('#ava').style.borderColor=f||'#ffffff26';
+  drawChar($('#bigC'),look,D);$('#bigAva').style.borderColor=f||'var(--line)';
+  const sw=(k,arr)=>arr.map((c,i)=>`<button type="button" class="sw" style="background:${c}" aria-label="${k} colour ${i+1}" aria-pressed="${look[k]===i}" data-lk="${k}" data-i="${i}"></button>`).join('');
+  $('#looks').innerHTML=`<div class="lrow"><span>Skin</span><div>${sw('skin',PAL.skin)}</div></div><div class="lrow"><span>Hair</span><div>${STY.map((s,i)=>`<button type="button" class="pill" aria-pressed="${look.hs===i}" data-lk="hs" data-i="${i}">${s[1]}</button>`).join('')}</div></div><div class="lrow"><span>Hair colour</span><div>${sw('hc',PAL.hair)}</div></div><div class="lrow"><span>Shirt</span><div>${sw('sh',PAL.shirt)}</div></div><div class="lrow"><span>Trousers</span><div>${sw('pa',PAL.pants)}</div></div>`;
+  const ok=COS.filter(c=>cosOk(c,D));$('#cosCount').textContent=ok.length+' of '+COS.length+' unlocked';
+  $('#slotTabs').innerHTML=SLOTS.map(([k,n])=>`<button type="button" class="tab" style="--c:var(--ink)" aria-selected="${wSlot===k}" data-ws="${k}">${n}</button>`).join('');
+  const list=COS.filter(c=>wSlot==='all'||c[1]===wSlot).sort((a,b)=>cosOk(b,D)-cosOk(a,D));
+  $('#cosGrid').innerHTML=list.map(c=>{const u=cosOk(c,D),on=look.eq[c[1]]===c[0]&&u;return`<button type="button" class="ct ${u?'':'lock'} ${on?'on':''}" data-cos="${c[0]}" ${u?'':'aria-disabled="true"'} style="${c[1]==='frame'?'--fc:'+FRAMES[c[0]]:''}"><canvas width="48" height="52" data-th="${c[0]}"></canvas><b>${esc(c[2])}</b><span>${on?'Wearing':u?'Tap to wear':esc(reqTxt(c[3]))}</span></button>`}).join('');
+  document.querySelectorAll('#cosGrid canvas[data-th]').forEach(cv=>{const c=COSM[cv.dataset.th];drawChar(cv,{...look,eq:{}},D,{[c[1]]:c[0]})});
+}
+function setLook(fn){if(preview)exitPreview();const l=fn(lookOf(S));put('settings',{...S.settings,look:l});render()}
+$('#looks').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(b)setLook(l=>({...l,[b.dataset.lk]:+b.dataset.i}))});
+$('#slotTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ws]');if(b){wSlot=b.dataset.ws;renderChar(V())}});
+$('#cosGrid').addEventListener('click',e=>{const b=e.target.closest('[data-cos]');if(!b)return;const c=COSM[b.dataset.cos];if(!cosOk(c,D)){toast('Locked — '+reqTxt(c[3]));return}
+  setLook(l=>{const eq={...l.eq};if(eq[c[1]]===c[0])delete eq[c[1]];else eq[c[1]]=c[0];return{...l,eq}})});
+$('#ava').onclick=()=>$('#wardrobe').scrollIntoView({behavior:'smooth'});
+
 /* ---------- saving ---------- */
 function setMem(k,v){if(k==='settings')S.settings=v;else if(k.startsWith('i_')){v?S.items[k]=v:delete S.items[k]}else if(k.startsWith('l_')){v?S.logs[k]=v:delete S.logs[k]}}
 function put(k,v){if(preview)exitPreview();setMem(k,v);if(store)store.set(k,v).catch(()=>toast('Couldn’t save that — check your connection.'))}
 function del(k){setMem(k,null);if(store)store.del(k).catch(()=>toast('Couldn’t delete that — check your connection.'))}
 function exitPreview(){preview=false;put('settings',S.settings)}
-function snapshot(){const tot=Object.values(D.xp).reduce((a,b)=>a+b,0);return{o:lvl(tot,2.5).L,s:Object.fromEntries(Object.keys(H).map(h=>[h,lvl(D.xp[h]).L])),u:unlocked(D)}}
+function snapshot(){const tot=Object.values(D.xp).reduce((a,b)=>a+b,0);return{o:lvl(tot,2.5).L,s:Object.fromEntries(Object.keys(H).map(h=>[h,lvl(D.xp[h]).L])),u:unlocked(D),c:new Set(COS.filter(c=>cosOk(c,D)).map(c=>c[0]))}}
 function celebrate(b,xp){const a=snapshot();toast(`+${xp} XP`);
   for(const h in H)if(a.s[h]>b.s[h])toast(`${H[h].n} reached level ${a.s[h]}!`,'lv');
   if(a.o>b.o)toast(`Level up! You're now level ${a.o}.`,'lv');
-  ACH.forEach(x=>{if(a.u.has(x[0])&&!b.u.has(x[0]))toast(`Achievement unlocked: ${x[2]}`,'lv')})}
+  ACH.forEach(x=>{if(a.u.has(x[0])&&!b.u.has(x[0]))toast(`Achievement unlocked: ${x[2]}`,'lv')});
+  COS.forEach(c=>{if(a.c.has(c[0])&&!b.c.has(c[0]))toast(`New gear unlocked: ${c[2]} — check your wardrobe`,'lv')})}
 function toast(msg,cls='',undo){const t=document.createElement('div');t.className='toast '+cls;const s=document.createElement('span');s.textContent=msg;t.append(s);
   if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undo();t.remove()};t.append(b)}
   $('#toasts').append(t);setTimeout(()=>t.remove(),undo?6000:3500)}
@@ -420,7 +574,7 @@ $('#dlBk').onclick=async()=>{const name='hobby-quest-backup-'+today()+'.json',bl
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
 /* ---------- sample data (preview only, never saved) ---------- */
-function makeSample(){const s={items:{},logs:{},settings:{name:'Player One',goals:{...DEF.goals}}},dd=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};let n=0;
+function makeSample(){const s={items:{},logs:{},settings:{name:'Player One',goals:{...DEF.goals},look:{skin:2,hs:2,hc:1,sh:0,pa:0,eq:{hat:'sweatband',feet:'runshoes',hand:'book',face:'glasses',bg:'sunset'}}}},dd=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};let n=0;
   const I=(id,o)=>s.items[id]={created:n++,...o};const L=(o)=>s.logs['l_s'+(n++)]={ts:n,note:'',...o};
   I('i_g1',{h:'game',title:'Hollow Knight: Silksong',sub:'Switch 2',total:40,status:'playing'});I('i_g2',{h:'game',title:"Baldur's Gate 3",sub:'PC',total:100,status:'backlog'});I('i_g3',{h:'game',title:'Hades II',sub:'PC',total:30,status:'done'});I('i_g4',{h:'game',title:'Celeste',sub:'Switch',total:10,status:'backlog'});
   I('i_b1',{h:'book',title:'Project Hail Mary',sub:'Andy Weir',total:476,status:'reading'});I('i_b2',{h:'book',title:'The Way of Kings',sub:'Brandon Sanderson',total:1007,status:'toread'});I('i_b3',{h:'book',title:'Atomic Habits',sub:'James Clear',total:320,status:'done'});
